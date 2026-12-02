@@ -1,34 +1,33 @@
 use std::collections::HashMap;
+use std::env;
 use std::fs;
 use std::vec::Vec;
 
-fn main() {
-    let data: Vec<u8> = fs::read("day-1/input.txt").unwrap();
-    let mut number_string: String = "".to_owned();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = env::args().collect();
+    let file_path = &args[1];
+
+    let data = fs::read_to_string(file_path)?;
+
     let mut map = HashMap::new();
-    for byte in data {
-        if let Some(character) = char::from_u32(byte as u32) {
-            if character == '\n' {
-                let number = number_string.parse::<u32>().unwrap();
-                if let Some(occurrences) = map.get(&number) {
-                    map.insert(number, occurrences + 1);
-                } else {
-                    map.insert(number, 1);
-                }
-                number_string.clear();
-            } else {
-                number_string.push(character);
-            }
-        }
+    for n in data.lines().map(str::parse::<u32>) {
+        let n = n?;
+        *map.entry(n).or_insert(0) += 1;
     }
 
     let mut entries: Vec<_> = map.into_iter().collect();
-    // entries.sort_by(|a, b| b.1.cmp(&a.1));
     entries.sort_by(|a, b| a.1.cmp(&b.1));
-    let mut multiplier = 1;
+    let mut max_product = 1;
+    let mut min_product = 1;
     for i in 0..3 {
-        let entry = entries[i];
-        multiplier *= entry.0;
+        max_product *= entries[i].0;
+        min_product *= entries[entries.len() - 1 - i].0;
     }
-    println!("{}", multiplier);
+    println!("The top 3 ids have a combined product of:\t{}", max_product);
+    println!(
+        "The bottom 3 ids have a combined product of:\t{}",
+        min_product
+    );
+
+    Ok(())
 }
